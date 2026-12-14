@@ -15,14 +15,10 @@
 
     #background rect {
       display:none;
-      fill:#FFFFFF;
-      stroke:#444444;
-      stroke-width:2;
-      stroke-miterlimit:10;
+      fill:none;
     }
 
     .bracket_double #bgdouble,
-    .bracket_double4 #bgdouble4,
     .bracket_16 #bg16,
     .bracket_8 #bg8,
     .bracket_4 #bg4,
@@ -31,11 +27,11 @@
 
     .separator {
       fill: none;
-      stroke: #444444;
+      stroke: #ffffff;
       stroke-width: 3;
     }
     .bracket_name {
-      fill: #444444;
+      fill: #ffffff;
       font-family: 'FuturaLT';
       font-size: 20px;
     }
@@ -52,7 +48,7 @@
 
     #connectors_doubleelim line,
     #connectors_doubleelim polyline {
-      stroke:#444444;
+      stroke:#ffffff;
     }
 
     #connectors_temporary g {
@@ -65,16 +61,16 @@
 
     #connectors line.loser,
     #connectors polyline.loser {
-      stroke:#999999
+      stroke:#cccccc
     }
 
     #connectors text {
-      fill:#444444;
+      fill:#ffffff;
       font-family:'FuturaLT-Bold';
       font-size:14.4179px;
     }
     #connectors text.loser {
-      fill:#999999;
+      fill:#cccccc;
     }
 
     .bracket_2 #connectors,
@@ -90,7 +86,7 @@
   <!-- Label Styling -->
 
     #labels text {
-      fill:#444444;
+      fill:#ffffff;
       font-family:'FuturaLT';
       font-size:30px;
       text-anchor:middle;
@@ -139,6 +135,17 @@
       stroke-miterlimit:10;
     }
 
+    .structure-y {
+      fill:none;
+      stroke:#ffff00;
+      stroke-width:3;
+      stroke-miterlimit:10;
+    }
+
+    .matchblock #background {
+      fill:#FFFFFF;
+    }
+
     .matchblock.complete #background {
       fill:#e8e8e8;
     }
@@ -148,20 +155,23 @@
 
     .red {fill:#FF2222;}
     .blue {fill:#2080FF;}
+    .white {fill:#FFFFFF;}
+    .yellow {fill:#FFFF00;}
 
     .matchblock #series_status {
-      font-size:13.189px;
+      font-size:25px;
       text-anchor:end;
     }
 
     .matchblock #match_title {
-      font-size:19.8053px;
+      font-size:20px;
       fill:#444444;
+      font-family:'FuturaLT-Bold';
     }
 
     .matchblock .alliancenum {
       fill:#ffffff;
-      font-size:34px;
+      font-size:24px;
       text-anchor:middle;
     }
 
@@ -199,35 +209,45 @@
 
   <!-- Match Positioning -->
 
-    .bracket_double #match_M1 {transform: translate(114px, 158px);}
-    .bracket_double #match_M2 {transform: translate(114px, 348px);}
-    .bracket_double #match_M3 {transform: translate(114px, 538px);}
-    .bracket_double #match_M4 {transform: translate(114px, 728px);}
+    .bracket_double #match_M1 {transform: translate(114px, 150px);}
+    {{if and (not (index .Matchups "M1")) (index .Matchups "M2")}}<!--若只剩M2而無M1-->
+      .bracket_double #match_M2 {transform: translate(114px, 225px);}
+    {{else}}
+      .bracket_double #match_M2 {transform: translate(114px, 300px);}
+    {{end}}
+    .bracket_double #match_M3 {transform: translate(114px, 450px);}
+    {{if and (not (index .Matchups "M3")) (index .Matchups "M4")}}<!--若只剩M4而無M3-->
+      .bracket_double #match_M4 {transform: translate(114px, 525px);}
+    {{else}}
+      .bracket_double #match_M4 {transform: translate(114px, 600px);}
+    {{end}}
 
-    .bracket_double #match_M7 {transform: translate(412px, 158px);}
-    .bracket_double #match_M8 {transform: translate(412px, 348px);}
-    .bracket_double #match_M5 {transform: translate(412px, 538px);}
-    .bracket_double #match_M6 {transform: translate(412px, 728px);}
+    .bracket_double #match_M7 {transform: translate(412px, 225px);}
+    {{if and (not (index .Matchups "M7")) (index .Matchups "M8")}}<!--若只剩M8而無M7-->
+      .bracket_double #match_M8 {transform: translate(412px, 375px);}
+    {{else}}
+      .bracket_double #match_M8 {transform: translate(412px, 525px);}
+    {{end}}
+    .bracket_double #match_M5 {transform: translate(412px, 750px);}
+    .bracket_double #match_M6 {transform: translate(412px, 900px);}
 
-    .bracket_double #match_M10 {transform: translate(709px, 504px);}
-    .bracket_double #match_M9 {transform: translate(709px, 694px);}
+    {{if and (not (index .Matchups "M9")) (index .Matchups "M10")}}<!--若只剩M10而無M9-->
+      .bracket_double #match_M10 {transform: translate(709px, 825px);}
+    {{else}}
+      .bracket_double #match_M10 {transform: translate(709px, 750px);}
+    {{end}}
+    .bracket_double #match_M9 {transform: translate(709px, 900px);}
 
-    .bracket_double #match_M11 {transform: translate(1006px, 301px);}
-    .bracket_double #match_M12 {transform: translate(1006px, 599px);}
+    {{if and (not (index .Matchups "M13")) (index .Matchups "M11")}}<!--若只剩M11而無M13-->
+      .bracket_double #match_M11 {transform: translate(1006px, 525px);}
+    {{else}}
+      .bracket_double #match_M11 {transform: translate(1006px, 375px);}
+    {{end}}
+    .bracket_double #match_M12 {transform: translate(1006px, 825px);}
 
-    .bracket_double #match_M13 {transform: translate(1302px, 567px);}
+    .bracket_double #match_M13 {transform: translate(1302px, 825px);}
 
-    .bracket_double #match_F {transform: translate(1598px, 417px);}
-
-    .bracket_double4 #match_M1 {transform: translate(220px, 250px);}
-    .bracket_double4 #match_M2 {transform: translate(220px, 610px);}
-
-    .bracket_double4 #match_M3 {transform: translate(600px, 330px);}
-    .bracket_double4 #match_M4 {transform: translate(600px, 690px);}
-
-    .bracket_double4 #match_M5 {transform: translate(980px, 610px);}
-
-    .bracket_double4 #match_F {transform: translate(1360px, 450px);}
+    .bracket_double #match_F {transform: translate(1598px, 450px);}
 
 
     .bracket_16 #match_EF1 {transform: translate(94px, 158px);}
@@ -264,18 +284,9 @@
     .bracket_2 #match_F  {transform: translate(857px, 435px);}
 
   </style>
-  <g id="bracket" class="bracket_{{.BracketType}}">
+  <g id="bracket" class="bracket_{{.BracketType}} bracket_alliances_{{.NumAlliances}}">
     <g id="background">
       {{if eq .BracketType "double"}}
-        <rect id="bgdouble" x="70" y="115" width="1780" height="900"/>
-        <polyline class="separator" points="390,530 650,530 650,490 1520,490" stroke-dasharray="10,5" />
-        <text class="bracket_name" transform="translate(1285 475)">Upper Bracket</text>
-        <text class="bracket_name" transform="translate(1285 520)">Lower Bracket</text>
-      {{else if eq .BracketType "double4"}}
-        <rect id="bgdouble4" x="180" y="115" width="1500" height="900"/>
-        <polyline class="separator" points="560,560 1280,560" stroke-dasharray="10,5" />
-        <text class="bracket_name" transform="translate(1070 545)">Upper Bracket</text>
-        <text class="bracket_name" transform="translate(1070 590)">Lower Bracket</text>
       {{else}}
         <rect id="bg16" x="70" y="115" width="1780" height="900"/>
         <rect id="bg8" x="417.12" y="115" width="1085.759" height="900"/>
@@ -286,110 +297,66 @@
     <g id="connectors">
     {{if eq .BracketType "double"}}
       <g id="connectors_doubleelim">
-        <g id="connectors_evergreen">
-          <polyline points="1211,390 1546,390 1546,656 1507,656"/>
-          <line x1="1598" y1="506" x2="1545" y2="506"/>
-          <line x1="1211" y1="688" x2="1302" y2="688"/>
-          <polyline points="914,783 959,783 959,593 914,593"/>
-          <line x1="1006" y1="688" x2="959" y2="688"/>
-          <line x1="617" y1="627" x2="709" y2="627"/>
-          <line x1="617" y1="817" x2="709" y2="817"/>
-          <polyline points="617,247 703,247 703,437 617,437"/>
-          <polyline points="1006,390 861,390 861,336 704,336"/>
-        </g>
         <g id="connectors_temporary">
-          <g id="connector_M1"{{if (index .Matchups "M1").IsActive}} class="active"{{end}}>
-            <polyline class="loser" points="411,593 367,593 367,247"/>
-            <polyline points="319,247 367,247 367,214 411,214"/>
-            <text transform="translate(342.9489 228.3672)">W</text>
-            <text transform="translate(347.4327 269.9525)" class="loser">L</text>
-          </g>
-          <g id="connectors_M2"{{if (index .Matchups "M2").IsActive}} class="active"{{end}}>
-            <polyline class="loser" points="411,662 367,662 367,437"/>
-            <polyline points="319,437 367,437 367,283 411,283"/>
-            <text transform="translate(342.9489 420.848)">W</text>
-            <text transform="translate(347.4327 462.4333)" class="loser">L</text>
-          </g>
-          <g id="connectors_M3"{{if (index .Matchups "M3").IsActive}} class="active"{{end}}>
-            <polyline class="loser" points="411,786 367,786 367,627"/>
-            <polyline points="319,627 367,627 367,404 411,404"/>
-            <text transform="translate(342.9489 610.848)">W</text>
-            <text transform="translate(347.4327 652.4332)" class="loser">L</text>
-          </g>
-          <g id="connectors_M4"{{if (index .Matchups "M4").IsActive}} class="active"{{end}}>
-            <polyline class="loser" points="411,853 367,853 367,817"/>
-            <polyline points="319,817 367,817 367,473 411,473"/>
-            <text transform="translate(342.9489 800.848)">W</text>
-            <text transform="translate(347.4327 842.4332)" class="loser">L</text>
-          </g>
-          <g id="connectors_M5"{{if (index .Matchups "M5").IsActive}} class="active"{{end}}>
-            <text transform="translate(665.9388 616.8822)">W</text>
-          </g>
-          <g id="connectors_M6"{{if (index .Matchups "M6").IsActive}} class="active"{{end}}>
-            <text transform="translate(667.1932 808.262)">W</text>
-          </g>
-          <g id="connectors_M7"{{if (index .Matchups "M7").IsActive}} class="active"{{end}}>
-            <text transform="translate(668.4441 239.1465)">W</text>
-            <text transform="translate(644.3726 276.7044)" class="loser">L</text>
-            <polyline class="loser" points="660,636 660,748 728,748"/>
-            <line class="loser" x1="660" y1="447" x2="660" y2="618"/>
-            <line class="loser" x1="660" y1="248" x2="660" y2="427"/>
-          </g>
-          <g id="connectors_M8"{{if (index .Matchups "M8").IsActive}} class="active"{{end}}>
-            <text transform="translate(668.566 429.1972)">W</text>
-            <text transform="translate(643.3726 469.2499)" class="loser">L</text>
-            <polyline class="loser" points="660,438 660,561 728,561"/>
-          </g>
-          <g id="connectors_M9"{{if (index .Matchups "M9").IsActive}} class="active"{{end}}>
-            <text transform="translate(966.4487 773.8822)">W</text>
-          </g>
-          <g id="connectors_M10"{{if (index .Matchups "M10").IsActive}} class="active"{{end}}>
-            <text transform="translate(941.2606 585.4622)">W</text>
-          </g>
-          <g id="connectors_M11"{{if (index .Matchups "M11").IsActive}} class="active"{{end}}>
-            <text transform="translate(1263.0288 382.2166)">W</text>
-            <text transform="translate(1239.3726 418.7044)" class="loser">L</text>
-            <polyline  class="loser" points="1256,391 1256,625 1323,625"/>
-          </g>
-          <g id="connectors_M12"{{if (index .Matchups "M12").IsActive}} class="active"{{end}}>
-            <text transform="translate(1223.2803 681.0883)">W</text>
-          </g>
-          <g id="connectors_M13"{{if (index .Matchups "M13").IsActive}} class="active"{{end}}>
-            <text transform="translate(1562.4487 647.8822)">W</text>
-          </g>
-        </g>
-      </g>
-    {{else if eq .BracketType "double4"}}
-      <g id="connectors_doubleelim">
-        <g id="connectors_evergreen">
-          <polyline points="425,310 540,310 540,386 600,386"/>
-          <polyline points="425,698 480,698 480,451 600,451"/>
-          <polyline class="loser" points="425,360 510,360 510,746 600,746"/>
-          <polyline class="loser" points="425,720 480,720 480,811 600,811"/>
-          <polyline points="805,418 1320,418 1320,506 1360,506"/>
-          <polyline class="loser" points="805,448 920,448 920,666 980,666"/>
-          <polyline points="805,778 940,778 940,731 980,731"/>
-          <polyline points="1185,698 1320,698 1320,571 1360,571"/>
-        </g>
-        <g id="connectors_temporary">
-          <g id="connector_M1"{{if (index .Matchups "M1").IsActive}} class="active"{{end}}>
-            <text transform="translate(482 305)">W</text>
-            <text transform="translate(485 355)" class="loser">L</text>
-          </g>
-          <g id="connectors_M2"{{if (index .Matchups "M2").IsActive}} class="active"{{end}}>
-            <text transform="translate(450 690)">W</text>
-            <text transform="translate(453 740)" class="loser">L</text>
-          </g>
-          <g id="connectors_M3"{{if (index .Matchups "M3").IsActive}} class="active"{{end}}>
-            <text transform="translate(882 409)">W</text>
-            <text transform="translate(885 469)" class="loser">L</text>
-          </g>
-          <g id="connectors_M4"{{if (index .Matchups "M4").IsActive}} class="active"{{end}}>
-            <text transform="translate(900 770)">W</text>
-          </g>
-          <g id="connectors_M5"{{if (index .Matchups "M5").IsActive}} class="active"{{end}}>
-            <text transform="translate(1280 690)">W</text>
-          </g>
+          {{with index .Matchups "M1"}}
+          <polyline points="319,210 367,210 367,285 412,285"/>
+          {{end}}
+          {{with index .Matchups "M2"}}
+            {{if not (index $.Matchups "M1")}}<!--若只剩M2而無M1-->
+            <polyline points="319,285 412,285"/>
+            {{else}}
+            <polyline points="319,360 367,360 367,285 412,285"/>
+            {{end}}
+          {{end}}
+          {{with index .Matchups "M3"}}
+          <polyline points="319,510 367,510 367,585 412,585"/>
+          {{end}}
+          {{with index .Matchups "M4"}}
+            {{if not (index $.Matchups "M3")}}<!--若只剩M4而無M3-->
+            <polyline points="319,585 412,585"/>
+            {{else}}
+            <polyline points="319,660 367,660 367,585 412,585"/>
+            {{end}}
+          {{end}}
+          {{with index .Matchups "M5"}}
+          <polyline points="617,810 709,810"/>
+          {{end}}
+          {{with index .Matchups "M6"}}
+          <polyline points="617,960 709,960"/>
+          {{end}}
+          {{with index .Matchups "M7"}}
+          <polyline points="1006, 435 663,435 663,285 617,285"/>
+          {{end}}
+          {{with index .Matchups "M8"}}
+            {{if not (index $.Matchups "M7")}}<!--若只剩M8而無M7-->
+            <polyline points="1006,435 617,435"/>
+            {{else}}
+            <polyline points="1006,435 663,435 663,585 617,585"/>
+            {{end}}
+          {{end}}
+          {{with index .Matchups "M9"}}
+          <polyline points="914,960 959,960 959,885 1006,885"/>
+          {{end}}
+          {{with index .Matchups "M10"}}
+            {{if not (index $.Matchups "M9")}}<!--若只剩M10而無M9-->
+            <polyline points="914,885 1006,885"/>
+            {{else}}
+            <polyline points="914,810 959,810 959,885 1006,885"/>
+            {{end}}
+          {{end}}
+          {{with index .Matchups "M11"}}
+            {{if not (index $.Matchups "M13")}}<!--若只剩M11而無M13-->
+            <polyline points="1211,585 1598,585"/>
+            {{else}}
+            <polyline points="1211,435 1546,435 1545,585 1598,585"/>
+            {{end}}
+          {{end}}
+          {{with index .Matchups "M12"}}
+          <polyline points="1211,885 1302,885"/>
+          {{end}}
+          {{with index .Matchups "M13"}}
+          <polyline points="1507,885 1546,885 1545,585 1598,585"/>
+          {{end}}
         </g>
       </g>
     {{else}}
@@ -428,19 +395,21 @@
     </g>
     <g id="labels">
       {{if eq .BracketType "double"}}
-        <text x="219" y="975">Round 1</text>
-        <text x="516" y="975">Round 2</text>
-        <text x="813" y="975">Round 3</text>
-        <text x="1109" y="975">Round 4</text>
-        <text x="1405" y="975">Round 5</text>
-        <text x="1702" y="975">Finals</text>
-        <text id="finals_subtitle" x="1802" y="434">Best-of-3</text>
-      {{else if eq .BracketType "double4"}}
-        <text x="322" y="975">Round 1</text>
-        <text x="702" y="975">Round 2</text>
-        <text x="1082" y="975">Round 3</text>
-        <text x="1462" y="975">Finals</text>
-        <text id="finals_subtitle" x="1565" y="465">Best-of-3</text>
+        {{if or (index .Matchups "M1") (index .Matchups "M2") (index .Matchups "M3") (index .Matchups "M4")}}
+        <text x="219" y="120">Round 1</text>
+        {{end}}
+        {{if or (index .Matchups "M5") (index .Matchups "M6") (index .Matchups "M7") (index .Matchups "M8")}}
+        <text x="516" y="120">Round 2</text>
+        {{end}}
+        {{if or (index .Matchups "M9") (index .Matchups "M10")}}
+        <text x="813" y="120">Round 3</text>
+        {{end}}
+        {{if or (index .Matchups "M11") (index .Matchups "M12")}}
+        <text x="1109" y="120">Round 4</text>
+        {{end}}
+        {{with index .Matchups "M13"}}
+        <text x="1405" y="120">Round 5</text>
+        {{end}}
       {{else}}
         <line id="label_underline" x1="663" y1="371" x2="1257" y2="371"/>
         <text id="l_r16" transform="translate(198.7197 964.415)" class="label_16">Round of 16</text>
@@ -458,38 +427,61 @@
 
 {{define "matchup"}}
 <g id="match_{{.Id}}" class="matchblock {{if .IsActive}}active{{end}} {{if .IsComplete}}complete {{.SeriesLeader}}-win{{end}}">
-  <rect class="structure" id="background" y="23" width="205" height="130.452"/>
-  <rect class="red" y="23" width="45.567" height="66.319"/>
-  <rect class="blue" y="89.133" width="45.567" height="64.319"/>
-  <line class="structure" x1="0" y1="89" x2="205" y2="89"/>
-  <rect class="structure" y="23" width="205" height="130.452"/>
-  <text id="series_status" x="203.9999" y="170.5669" class="{{.SeriesLeader}}">{{.SeriesStatus}}</text>
-  <text id="match_title" x="0" y="17.3691">{{.Id}}</text>
-  {{if .RedAlliance}}
-    <text x="22" y="70" class="alliancenum r">{{.RedAlliance.Id}}</text>
-    {{if ge (len .RedAlliance.TeamIds) 3}}
-      <text x="85" y="51" class="teamnum r">{{index .RedAlliance.TeamIds 0}}</text>
-      <text x="165" y="51" class="teamnum r">{{index .RedAlliance.TeamIds 1}}</text>
-      <text x="85" y="81" class="teamnum r">{{index .RedAlliance.TeamIds 2}}</text>
+  {{if eq .LongName "Final 1"}}
+    {{if .IsActive}}
+      <rect class="structure-y" y="0" width="205" height="270"/>
     {{end}}
-    {{if ge (len .RedAlliance.TeamIds) 4}}
-      <text x="165" y="81" class="teamnum r">{{index .RedAlliance.TeamIds 3}}</text>
+
+    <rect class="{{if .IsActive}}yellow{{else}}white{{end}}" y="0" width="205" height="190"/>
+
+    <rect class="red" y="190" width="205" height="40"/>
+    <rect class="blue" y="230" width="205" height="40"/>
+
+    {{if eq .SeriesLeader "red"}}
+    <text id="series_status" x="200" y="210" dominant-baseline="central">🏆</text>
+    {{else if eq .SeriesLeader "blue"}}
+    <text id="series_status" x="200" y="250" dominant-baseline="central">🏆</text>
     {{end}}
-  {{else}}
-    <text class="placeholder" x="101.1501" y="66.5769">{{.RedAllianceSource}}</text>
-  {{end}}
-  {{if .BlueAlliance}}
-    <text x="22" y="135" class="alliancenum b">{{.BlueAlliance.Id}}</text>
-    {{if ge (len .BlueAlliance.TeamIds) 3}}
-      <text x="85" y="116" class="teamnum b">{{index .BlueAlliance.TeamIds 0}}</text>
-      <text x="165" y="116" class="teamnum b">{{index .BlueAlliance.TeamIds 1}}</text>
-      <text x="85" y="146" class="teamnum b">{{index .BlueAlliance.TeamIds 2}}</text>
+
+    <text style="font-size:120px;" x="102.5" y="85" text-anchor="middle" dominant-baseline="central">🏆</text>
+    <text id="match_title" x="102.5" y="170" text-anchor="middle" dominant-baseline="central">FINALS</text>
+    {{if .RedAlliance}}
+      <text x="60" y="210" class="alliancenum r" dominant-baseline="central">Alliance {{.RedAlliance.Id}}</text>
+    {{else}}
+      <text class="placeholder" x="102.5" y="210" text-anchor="middle" dominant-baseline="central">{{.RedAllianceSource}}</text>
     {{end}}
-    {{if ge (len .BlueAlliance.TeamIds) 4}}
-      <text x="165" y="146" class="teamnum b">{{index .BlueAlliance.TeamIds 3}}</text>
+    {{if .BlueAlliance}}
+      <text x="60" y="250" class="alliancenum b" dominant-baseline="central">Alliance {{.BlueAlliance.Id}}</text>
+    {{else}}
+      <text class="placeholder" x="102.5" y="250" text-anchor="middle" dominant-baseline="central">{{.BlueAllianceSource}}</text>
     {{end}}
   {{else}}
-    <text class="placeholder" x="101.1501" y="130.4177">{{.BlueAllianceSource}}</text>
+    {{if .IsActive}}
+      <rect class="structure-y" y="0" width="205" height="120"/>
+    {{end}}
+
+    <rect class="{{if .IsActive}}yellow{{else}}white{{end}}" y="0" width="205" height="40"/>
+
+    <rect class="red" y="40" width="205" height="40"/>
+    <rect class="blue" y="80" width="205" height="40"/>
+
+    {{if eq .SeriesLeader "red"}}
+    <text id="series_status" x="200" y="60" dominant-baseline="central">🏆</text>
+    {{else if eq .SeriesLeader "blue"}}
+    <text id="series_status" x="200" y="100" dominant-baseline="central">🏆</text>
+    {{end}}
+
+    <text id="match_title" x="102.5" y="20" text-anchor="middle" dominant-baseline="central">{{.LongName}}</text>
+    {{if .RedAlliance}}
+      <text x="60" y="60" class="alliancenum r" dominant-baseline="central">Alliance {{.RedAlliance.Id}}</text>
+    {{else}}
+      <text class="placeholder" x="102.5" y="60" text-anchor="middle" dominant-baseline="central">{{.RedAllianceSource}}</text>
+    {{end}}
+    {{if .BlueAlliance}}
+      <text x="60" y="100" class="alliancenum b" dominant-baseline="central">Alliance {{.BlueAlliance.Id}}</text>
+    {{else}}
+      <text class="placeholder" x="102.5" y="100" text-anchor="middle" dominant-baseline="central">{{.BlueAllianceSource}}</text>
+    {{end}}
   {{end}}
 </g>
 {{end}}

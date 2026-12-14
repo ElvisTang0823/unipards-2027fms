@@ -37,6 +37,7 @@ type RankingWithNickname struct {
 
 type allianceMatchup struct {
 	Id                 string
+	LongName           string
 	RedAllianceSource  string
 	BlueAllianceSource string
 	RedAlliance        *model.Alliance
@@ -266,6 +267,7 @@ func (web *Web) generateBracketSvg(w io.Writer, activeMatch *model.Match) error 
 			}
 			allianceMatchup := allianceMatchup{
 				Id:                 matchup.Id(),
+				LongName:           matchup.LongName(),
 				RedAllianceSource:  matchup.RedAllianceSourceDisplayName(),
 				BlueAllianceSource: matchup.BlueAllianceSourceDisplayName(),
 				IsComplete:         matchup.IsComplete(),
@@ -294,9 +296,7 @@ func (web *Web) generateBracketSvg(w io.Writer, activeMatch *model.Match) error 
 
 	bracketType := "double"
 	numAlliances := web.arena.EventSettings.NumPlayoffAlliances
-	if web.arena.EventSettings.PlayoffType == model.DoubleEliminationPlayoff && numAlliances == 4 {
-		bracketType = "double4"
-	} else if web.arena.EventSettings.PlayoffType == model.SingleEliminationPlayoff {
+	if web.arena.EventSettings.PlayoffType == model.SingleEliminationPlayoff {
 		if numAlliances > 8 {
 			bracketType = "16"
 		} else if numAlliances > 4 {
@@ -313,8 +313,9 @@ func (web *Web) generateBracketSvg(w io.Writer, activeMatch *model.Match) error 
 		return err
 	}
 	data := struct {
-		BracketType string
-		Matchups    map[string]*allianceMatchup
-	}{bracketType, matchups}
+		BracketType  string
+		NumAlliances int
+		Matchups     map[string]*allianceMatchup
+	}{bracketType, numAlliances, matchups}
 	return template.ExecuteTemplate(w, "bracket", data)
 }

@@ -34,7 +34,7 @@ func TestSetupSettings(t *testing.T) {
 	// Change the settings and check the response.
 	recorder = web.postHttpResponse(
 		"/setup/settings",
-		"name=Chezy Champs&code=CC&playoffType=single&numPlayoffAlliances=16&tbaPublishingEnabled=on&"+
+		"name=Chezy Champs&code=CC&playoffType=SingleEliminationPlayoff&numPlayoffAlliances=16&tbaPublishingEnabled=on&"+
 			"tbaEventCode=2014cc&tbaSecretId=secretId&tbaSecret=tbasec&transitionShiftDurationSec=12&"+
 			"shiftDurationSec=24&endgameDurationSec=32&ledControllerAddress=10.0.100.61&ledUniverseMode=two",
 	)
@@ -115,9 +115,8 @@ func TestSetupSettingsDoubleElimination(t *testing.T) {
 	assert.Equal(t, 4, web.arena.EventSettings.NumPlayoffAlliances)
 
 	recorder = web.postHttpResponse("/setup/settings", "playoffType=DoubleEliminationPlayoff&numPlayoffAlliances=3")
-	assert.Equal(t, 200, recorder.Code)
-	assert.Contains(t, recorder.Body.String(), "Number of alliances for double elimination must be 4 or 8.")
-	assert.Equal(t, 4, web.arena.EventSettings.NumPlayoffAlliances)
+	assert.Equal(t, 303, recorder.Code)
+	assert.Equal(t, 3, web.arena.EventSettings.NumPlayoffAlliances)
 }
 
 func TestSetupSettingsInvalidValues(t *testing.T) {
@@ -126,19 +125,23 @@ func TestSetupSettingsInvalidValues(t *testing.T) {
 	assert.Equal(t, 303, recorder.Code)
 
 	// Invalid number of alliances.
-	recorder = web.postHttpResponse("/setup/settings", "playoffType=SingleEliminationPlayoff&numAlliances=1")
+	recorder = web.postHttpResponse("/setup/settings", "playoffType=SingleEliminationPlayoff&numPlayoffAlliances=1")
 	assert.Contains(t, recorder.Body.String(), "must be between 2 and 16")
 
-	recorder = web.postHttpResponse("/setup/settings", "playoffType=DoubleEliminationPlayoff&numPlayoffAlliances=3")
-	assert.Contains(t, recorder.Body.String(), "must be 4 or 8")
+	recorder = web.postHttpResponse("/setup/settings", "playoffType=DoubleEliminationPlayoff&numPlayoffAlliances=9")
+	assert.Contains(t, recorder.Body.String(), "must be between 2 and 8")
 
 	// Changing the playoff type after alliance selection is finalized.
 	assert.Nil(t, web.arena.Database.CreateAlliance(&model.Alliance{Id: 1}))
-	recorder = web.postHttpResponse("/setup/settings", "playoffType=DoubleEliminationPlayoff")
+	recorder = web.postHttpResponse(
+		"/setup/settings", "playoffType=DoubleEliminationPlayoff&numPlayoffAlliances=8",
+	)
 	assert.Contains(t, recorder.Body.String(), "Cannot change playoff type or size after alliance selection")
 
 	// Changing the playoff size after alliance selection is finalized.
-	recorder = web.postHttpResponse("/setup/settings", "numPlayoffAlliances=2")
+	recorder = web.postHttpResponse(
+		"/setup/settings", "playoffType=SingleEliminationPlayoff&numPlayoffAlliances=2",
+	)
 	assert.Contains(t, recorder.Body.String(), "Cannot change playoff type or size after alliance selection")
 }
 

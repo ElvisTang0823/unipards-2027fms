@@ -200,7 +200,8 @@ func TestBracketSvgApiFourAllianceDoubleElimination(t *testing.T) {
 	recorder := web.getHttpResponse("/api/bracket/svg")
 	assert.Equal(t, 200, recorder.Code)
 	assert.Equal(t, "image/svg+xml", recorder.Header()["Content-Type"][0])
-	assert.Contains(t, recorder.Body.String(), "bracket_double4")
+	assert.Contains(t, recorder.Body.String(), `class="bracket_double bracket_alliances_4"`)
+	assert.NotContains(t, recorder.Body.String(), `class="bracket_double4"`)
 	assert.Contains(t, recorder.Body.String(), "match_M5")
 	assert.Contains(t, recorder.Body.String(), "Finals")
 }

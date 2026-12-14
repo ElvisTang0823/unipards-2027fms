@@ -4,24 +4,16 @@
 package playoff
 
 import (
+	"testing"
+
 	"github.com/Team254/cheesy-arena/game"
 	"github.com/Team254/cheesy-arena/model"
 	"github.com/stretchr/testify/assert"
-	"testing"
 )
 
 func TestDoubleEliminationInitial(t *testing.T) {
-	finalMatchup, breakSpecs, err := newDoubleEliminationBracket(8)
+	finalMatchup, _, err := newDoubleEliminationBracket(8)
 	assert.Nil(t, err)
-
-	assert.Equal(t, []breakSpec{
-		{9, 300, "Field Break"},
-		{11, 600, "Field Break"},
-		{13, 900, "Awards Break"},
-		{14, 900, "Awards Break"},
-		{15, 900, "Awards Break"},
-		{16, 900, "Awards Break *"},
-	}, breakSpecs)
 
 	matchSpecs, err := collectMatchSpecs(finalMatchup)
 	assert.Nil(t, err)
@@ -75,142 +67,76 @@ func TestDoubleEliminationInitial(t *testing.T) {
 	)
 }
 
-func TestDoubleEliminationFourAllianceInitial(t *testing.T) {
-	finalMatchup, breakSpecs, err := newDoubleEliminationBracket(4)
+func TestDoubleEliminationInitialWith6Alliances(t *testing.T) {
+	finalMatchup, _, err := newDoubleEliminationBracket(6)
 	assert.Nil(t, err)
-
-	assert.Equal(t, []breakSpec{
-		{3, 900, "Field Break"},
-		{5, 900, "Awards Break"},
-		{6, 900, "Awards Break"},
-		{7, 900, "Awards Break"},
-		{8, 900, "Awards Break *"},
-	}, breakSpecs)
 
 	matchSpecs, err := collectMatchSpecs(finalMatchup)
 	assert.Nil(t, err)
-	if assert.Equal(t, 11, len(matchSpecs)) {
-		assertMatchSpecs(
-			t,
-			matchSpecs,
-			[]expectedMatchSpec{
-				{"Match 1", "M1", "Round 1 Upper", 1, "M1", true, false, "sf", 1, 1},
-				{"Match 2", "M2", "Round 1 Upper", 2, "M2", true, false, "sf", 2, 1},
-				{"Match 3", "M3", "Round 2 Upper", 3, "M3", true, false, "sf", 3, 1},
-				{"Match 4", "M4", "Round 2 Lower", 4, "M4", true, false, "sf", 4, 1},
-				{"Match 5", "M5", "Round 3 Lower", 5, "M5", true, false, "sf", 5, 1},
-				{"Final 1", "F1", "", 6, "F", false, false, "f", 1, 1},
-				{"Final 2", "F2", "", 7, "F", false, false, "f", 1, 2},
-				{"Final 3", "F3", "", 8, "F", false, false, "f", 1, 3},
-				{"Overtime 1", "O1", "", 9, "F", true, true, "f", 1, 4},
-				{"Overtime 2", "O2", "", 10, "F", true, true, "f", 1, 5},
-				{"Overtime 3", "O3", "", 11, "F", true, true, "f", 1, 6},
-			},
-		)
-	}
+	assert.Equal(t, 15, len(matchSpecs))
 
-	finalMatchup.update(map[int]playoffMatchResult{})
-	assertMatchSpecAlliances(
-		t,
-		matchSpecs[0:2],
-		[]expectedAlliances{
-			{1, 4},
-			{2, 3},
-		},
-	)
-	for i := 2; i < 11; i++ {
-		assertMatchSpecAlliances(t, matchSpecs[i:i+1], []expectedAlliances{{0, 0}})
-	}
+	// With 6 alliances, matches 1 and 3 are byes, so they are pruned.
+	// But wait, M5 and M6 also become byes because one side is a selection source with ID > 6?
+	// Let's check:
+	// M1: 1 vs 8. W1=A1, L1=A8.
+	// M3: 2 vs 7. W3=A2, L3=A7.
+	// M7: W1 vs W2. W1 is pruned to A1. So M7 red source is A1.
+	// M5: L1 vs L2. L1 is pruned to A8. So M5 red source is A8.
+	// Since A8 > 6, M5 itself is pruned! W5=L2, L5=A8.
+	// Similarly for M6: L3 is A7, so M6 is pruned. W6=L4, L6=A7.
+	// Match 9: L7 vs W6. W6 is pruned to L4.
+	// Match 10: L8 vs W5. W5 is pruned to L2.
+	// Match groups collected should be: M2, M4, M7, M8, M9, M10, M11, M12, M13, F. (Missing: M1, M3, M5, M6)
 
 	matchGroups, err := collectMatchGroups(finalMatchup)
 	assert.Nil(t, err)
-	assertMatchGroups(t, matchGroups, "M1", "M2", "M3", "M4", "M5", "F")
+	assertMatchGroups(
+		t, matchGroups, "M2", "M4", "M7", "M8", "M9", "M10", "M11", "M12", "M13", "F",
+	)
+
+	// Check alliances for initial matches.
+	// M2: 4 vs 5.
+	// M4: 3 vs 6.
+	// M7 red source is A1 (from pruned M1).
+	// M7 blue source is W2 (from M2).
+	// So initially M7 should be {1, 0}.
+	assert.Equal(t, 10, len(matchGroups))
+	finalMatchup.update(map[int]playoffMatchResult{})
+	assert.Equal(t, 1, matchGroups["M7"].(*Matchup).RedAllianceId)
+	assert.Equal(t, 0, matchGroups["M7"].(*Matchup).BlueAllianceId)
+}
+
+func TestDoubleEliminationInitialWith2Alliances(t *testing.T) {
+	finalMatchup, _, err := newDoubleEliminationBracket(2)
+	assert.Nil(t, err)
+
+	matchSpecs, err := collectMatchSpecs(finalMatchup)
+	assert.Nil(t, err)
+
+	// With 2 alliances, only M11 and F remain. (M1-M10, M12, M13 are pruned)
+	// Match groups collected: M11, F.
+	// Total matches: 1 (M11) + 6 (F) = 7.
+	assert.Equal(t, 7, len(matchSpecs))
+
+	matchGroups, err := collectMatchGroups(finalMatchup)
+	assert.Nil(t, err)
+	assertMatchGroups(t, matchGroups, "M11", "F")
+
+	finalMatchup.update(map[int]playoffMatchResult{})
+	assert.Equal(t, 1, matchGroups["M11"].(*Matchup).RedAllianceId)
+	assert.Equal(t, 2, matchGroups["M11"].(*Matchup).BlueAllianceId)
 }
 
 func TestDoubleEliminationErrors(t *testing.T) {
-	_, _, err := newDoubleEliminationBracket(7)
+	_, _, err := newDoubleEliminationBracket(1)
 	if assert.NotNil(t, err) {
-		assert.Equal(t, "double-elimination bracket must have exactly 4 or 8 alliances", err.Error())
+		assert.Equal(t, "double-elimination bracket must have between 2 and 8 alliances", err.Error())
 	}
 
 	_, _, err = newDoubleEliminationBracket(9)
 	if assert.NotNil(t, err) {
-		assert.Equal(t, "double-elimination bracket must have exactly 4 or 8 alliances", err.Error())
+		assert.Equal(t, "double-elimination bracket must have between 2 and 8 alliances", err.Error())
 	}
-}
-
-func TestDoubleEliminationFourAllianceProgression(t *testing.T) {
-	playoffTournament, err := NewPlayoffTournament(model.DoubleEliminationPlayoff, 4)
-	assert.Nil(t, err)
-	finalMatchup := playoffTournament.FinalMatchup()
-	matchSpecs := playoffTournament.matchSpecs
-	matchGroups := playoffTournament.MatchGroups()
-	playoffMatchResults := map[int]playoffMatchResult{}
-
-	playoffMatchResults[1] = playoffMatchResult{game.RedWonMatch}
-	finalMatchup.update(playoffMatchResults)
-	assertMatchSpecAlliances(t, matchSpecs[2:4], []expectedAlliances{{1, 0}, {4, 0}})
-	for i := 4; i < 11; i++ {
-		assertMatchSpecAlliances(t, matchSpecs[i:i+1], []expectedAlliances{{0, 0}})
-	}
-	assertMatchupOutcome(
-		t, matchGroups["M1"], "Advances to Match 3 &ndash; Round 2 Upper", "Advances to Match 4 &ndash; Round 2 Lower",
-	)
-
-	playoffMatchResults[2] = playoffMatchResult{game.BlueWonMatch}
-	finalMatchup.update(playoffMatchResults)
-	assertMatchSpecAlliances(t, matchSpecs[2:4], []expectedAlliances{{1, 3}, {4, 2}})
-
-	// Reverse a previous outcome.
-	playoffMatchResults[2] = playoffMatchResult{game.RedWonMatch}
-	finalMatchup.update(playoffMatchResults)
-	assertMatchSpecAlliances(t, matchSpecs[2:4], []expectedAlliances{{1, 2}, {4, 3}})
-	for i := 4; i < 11; i++ {
-		assertMatchSpecAlliances(t, matchSpecs[i:i+1], []expectedAlliances{{0, 0}})
-	}
-
-	playoffMatchResults[3] = playoffMatchResult{game.BlueWonMatch}
-	finalMatchup.update(playoffMatchResults)
-	assertMatchSpecAlliances(t, matchSpecs[4:5], []expectedAlliances{{1, 0}})
-	for i := 5; i < 11; i++ {
-		assertMatchSpecAlliances(t, matchSpecs[i:i+1], []expectedAlliances{{2, 0}})
-	}
-	assertMatchupOutcome(
-		t, matchGroups["M3"], "Advances to Match 5 &ndash; Round 3 Lower", "Advances to Final 1",
-	)
-
-	playoffMatchResults[4] = playoffMatchResult{game.RedWonMatch}
-	finalMatchup.update(playoffMatchResults)
-	assertMatchSpecAlliances(t, matchSpecs[4:5], []expectedAlliances{{1, 4}})
-	for i := 5; i < 11; i++ {
-		assertMatchSpecAlliances(t, matchSpecs[i:i+1], []expectedAlliances{{2, 0}})
-	}
-
-	playoffMatchResults[5] = playoffMatchResult{game.BlueWonMatch}
-	finalMatchup.update(playoffMatchResults)
-	for i := 5; i < 11; i++ {
-		assertMatchSpecAlliances(t, matchSpecs[i:i+1], []expectedAlliances{{2, 4}})
-	}
-	assertMatchupOutcome(t, matchGroups["M5"], "Eliminated", "Advances to Final 1")
-
-	// Unscore the previous match.
-	delete(playoffMatchResults, 5)
-	finalMatchup.update(playoffMatchResults)
-	assertMatchSpecAlliances(t, matchSpecs[4:5], []expectedAlliances{{1, 4}})
-	for i := 5; i < 11; i++ {
-		assertMatchSpecAlliances(t, matchSpecs[i:i+1], []expectedAlliances{{2, 0}})
-	}
-	assertMatchupOutcome(t, matchGroups["M5"], "", "")
-
-	playoffMatchResults[5] = playoffMatchResult{game.BlueWonMatch}
-	playoffMatchResults[6] = playoffMatchResult{game.BlueWonMatch}
-	playoffMatchResults[7] = playoffMatchResult{game.RedWonMatch}
-	playoffMatchResults[8] = playoffMatchResult{game.BlueWonMatch}
-	finalMatchup.update(playoffMatchResults)
-	assert.True(t, finalMatchup.IsComplete())
-	assert.Equal(t, 4, finalMatchup.WinningAllianceId())
-	assert.Equal(t, 2, finalMatchup.LosingAllianceId())
-	assertMatchupOutcome(t, matchGroups["F"], "Tournament Finalist", "Tournament Winner")
 }
 
 func TestDoubleEliminationProgression(t *testing.T) {

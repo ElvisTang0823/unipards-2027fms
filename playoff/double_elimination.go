@@ -7,88 +7,17 @@ package playoff
 
 import (
 	"fmt"
+
 	"github.com/Team254/cheesy-arena/model"
 )
 
 // Creates a double-elimination bracket and returns the root matchup comprising the tournament finals along with
-// scheduled breaks. Only supports having exactly four or eight alliances.
+// scheduled breaks. Supports between 2 and 8 alliances.
 func newDoubleEliminationBracket(numAlliances int) (*Matchup, []breakSpec, error) {
-	switch numAlliances {
-	case 4:
-		return newFourAllianceDoubleEliminationBracket()
-	case 8:
-		return newEightAllianceDoubleEliminationBracket()
-	default:
-		return nil, nil, fmt.Errorf("double-elimination bracket must have exactly 4 or 8 alliances")
-	}
-}
-
-// Creates a four-alliance double-elimination bracket.
-func newFourAllianceDoubleEliminationBracket() (*Matchup, []breakSpec, error) {
-	// Define Round 1 matches.
-	m1 := Matchup{
-		id:                 "M1",
-		NumWinsToAdvance:   1,
-		redAllianceSource:  allianceSelectionSource{1},
-		blueAllianceSource: allianceSelectionSource{4},
-		matchSpecs:         newDoubleEliminationMatch(1, "Round 1 Upper", 540),
-	}
-	m2 := Matchup{
-		id:                 "M2",
-		NumWinsToAdvance:   1,
-		redAllianceSource:  allianceSelectionSource{2},
-		blueAllianceSource: allianceSelectionSource{3},
-		matchSpecs:         newDoubleEliminationMatch(2, "Round 1 Upper", 540),
+	if numAlliances < 2 || numAlliances > 8 {
+		return nil, nil, fmt.Errorf("double-elimination bracket must have between 2 and 8 alliances")
 	}
 
-	// Define Round 2 matches.
-	m3 := Matchup{
-		id:                 "M3",
-		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m1, useWinner: true},
-		blueAllianceSource: matchupSource{matchup: &m2, useWinner: true},
-		matchSpecs:         newDoubleEliminationMatch(3, "Round 2 Upper", 540),
-	}
-	m4 := Matchup{
-		id:                 "M4",
-		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m1, useWinner: false},
-		blueAllianceSource: matchupSource{matchup: &m2, useWinner: false},
-		matchSpecs:         newDoubleEliminationMatch(4, "Round 2 Lower", 540),
-	}
-
-	// Define Round 3 matches.
-	m5 := Matchup{
-		id:                 "M5",
-		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m3, useWinner: false},
-		blueAllianceSource: matchupSource{matchup: &m4, useWinner: true},
-		matchSpecs:         newDoubleEliminationMatch(5, "Round 3 Lower", 300),
-	}
-
-	// Define final matches.
-	final := Matchup{
-		id:                 "F",
-		NumWinsToAdvance:   2,
-		redAllianceSource:  matchupSource{matchup: &m3, useWinner: true},
-		blueAllianceSource: matchupSource{matchup: &m5, useWinner: true},
-		matchSpecs:         newFinalMatches(6),
-	}
-
-	// Define scheduled breaks.
-	breakSpecs := []breakSpec{
-		{3, 900, "Field Break"},
-		{5, 900, "Awards Break"},
-		{6, 900, "Awards Break"},
-		{7, 900, "Awards Break"},
-		{8, 900, "Awards Break *"},
-	}
-
-	return &final, breakSpecs, nil
-}
-
-// Creates an eight-alliance double-elimination bracket.
-func newEightAllianceDoubleEliminationBracket() (*Matchup, []breakSpec, error) {
 	// Define Round 1 matches.
 	m1 := Matchup{
 		id:                 "M1",
@@ -123,29 +52,29 @@ func newEightAllianceDoubleEliminationBracket() (*Matchup, []breakSpec, error) {
 	m5 := Matchup{
 		id:                 "M5",
 		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m1, useWinner: false},
-		blueAllianceSource: matchupSource{matchup: &m2, useWinner: false},
+		redAllianceSource:  newDoubleEliminationAllianceSource(&m1, false, numAlliances),
+		blueAllianceSource: newDoubleEliminationAllianceSource(&m2, false, numAlliances),
 		matchSpecs:         newDoubleEliminationMatch(5, "Round 2 Lower", 540),
 	}
 	m6 := Matchup{
 		id:                 "M6",
 		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m3, useWinner: false},
-		blueAllianceSource: matchupSource{matchup: &m4, useWinner: false},
+		redAllianceSource:  newDoubleEliminationAllianceSource(&m3, false, numAlliances),
+		blueAllianceSource: newDoubleEliminationAllianceSource(&m4, false, numAlliances),
 		matchSpecs:         newDoubleEliminationMatch(6, "Round 2 Lower", 540),
 	}
 	m7 := Matchup{
 		id:                 "M7",
 		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m1, useWinner: true},
-		blueAllianceSource: matchupSource{matchup: &m2, useWinner: true},
+		redAllianceSource:  newDoubleEliminationAllianceSource(&m1, true, numAlliances),
+		blueAllianceSource: newDoubleEliminationAllianceSource(&m2, true, numAlliances),
 		matchSpecs:         newDoubleEliminationMatch(7, "Round 2 Upper", 540),
 	}
 	m8 := Matchup{
 		id:                 "M8",
 		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m3, useWinner: true},
-		blueAllianceSource: matchupSource{matchup: &m4, useWinner: true},
+		redAllianceSource:  newDoubleEliminationAllianceSource(&m3, true, numAlliances),
+		blueAllianceSource: newDoubleEliminationAllianceSource(&m4, true, numAlliances),
 		matchSpecs:         newDoubleEliminationMatch(8, "Round 2 Upper", 300),
 	}
 
@@ -153,15 +82,15 @@ func newEightAllianceDoubleEliminationBracket() (*Matchup, []breakSpec, error) {
 	m9 := Matchup{
 		id:                 "M9",
 		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m7, useWinner: false},
-		blueAllianceSource: matchupSource{matchup: &m6, useWinner: true},
+		redAllianceSource:  newDoubleEliminationAllianceSource(&m7, false, numAlliances),
+		blueAllianceSource: newDoubleEliminationAllianceSource(&m6, true, numAlliances),
 		matchSpecs:         newDoubleEliminationMatch(9, "Round 3 Lower", 540),
 	}
 	m10 := Matchup{
 		id:                 "M10",
 		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m8, useWinner: false},
-		blueAllianceSource: matchupSource{matchup: &m5, useWinner: true},
+		redAllianceSource:  newDoubleEliminationAllianceSource(&m8, false, numAlliances),
+		blueAllianceSource: newDoubleEliminationAllianceSource(&m5, true, numAlliances),
 		matchSpecs:         newDoubleEliminationMatch(10, "Round 3 Lower", 300),
 	}
 
@@ -169,15 +98,15 @@ func newEightAllianceDoubleEliminationBracket() (*Matchup, []breakSpec, error) {
 	m11 := Matchup{
 		id:                 "M11",
 		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m7, useWinner: true},
-		blueAllianceSource: matchupSource{matchup: &m8, useWinner: true},
+		redAllianceSource:  newDoubleEliminationAllianceSource(&m7, true, numAlliances),
+		blueAllianceSource: newDoubleEliminationAllianceSource(&m8, true, numAlliances),
 		matchSpecs:         newDoubleEliminationMatch(11, "Round 4 Upper", 540),
 	}
 	m12 := Matchup{
 		id:                 "M12",
 		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m10, useWinner: true},
-		blueAllianceSource: matchupSource{matchup: &m9, useWinner: true},
+		redAllianceSource:  newDoubleEliminationAllianceSource(&m10, true, numAlliances),
+		blueAllianceSource: newDoubleEliminationAllianceSource(&m9, true, numAlliances),
 		matchSpecs:         newDoubleEliminationMatch(12, "Round 4 Lower", 300),
 	}
 
@@ -185,8 +114,8 @@ func newEightAllianceDoubleEliminationBracket() (*Matchup, []breakSpec, error) {
 	m13 := Matchup{
 		id:                 "M13",
 		NumWinsToAdvance:   1,
-		redAllianceSource:  matchupSource{matchup: &m11, useWinner: false},
-		blueAllianceSource: matchupSource{matchup: &m12, useWinner: true},
+		redAllianceSource:  newDoubleEliminationAllianceSource(&m11, false, numAlliances),
+		blueAllianceSource: newDoubleEliminationAllianceSource(&m12, true, numAlliances),
 		matchSpecs:         newDoubleEliminationMatch(13, "Round 5 Lower", 300),
 	}
 
@@ -194,22 +123,43 @@ func newEightAllianceDoubleEliminationBracket() (*Matchup, []breakSpec, error) {
 	final := Matchup{
 		id:                 "F",
 		NumWinsToAdvance:   2,
-		redAllianceSource:  matchupSource{matchup: &m11, useWinner: true},
-		blueAllianceSource: matchupSource{matchup: &m13, useWinner: true},
+		redAllianceSource:  newDoubleEliminationAllianceSource(&m11, true, numAlliances),
+		blueAllianceSource: newDoubleEliminationAllianceSource(&m13, true, numAlliances),
 		matchSpecs:         newFinalMatches(14),
 	}
 
 	// Define scheduled breaks.
 	breakSpecs := []breakSpec{
-		{9, 300, "Field Break"},
-		{11, 600, "Field Break"},
+		{9, 360, "Field Break"},
+		{11, 360, "Field Break"},
 		{13, 900, "Awards Break"},
 		{14, 900, "Awards Break"},
 		{15, 900, "Awards Break"},
-		{16, 900, "Awards Break *"},
+		{16, 900, "Awards Break"},
 	}
 
 	return &final, breakSpecs, nil
+}
+
+// Helper method to create an allianceSource while pruning any unnecessary matchups due to the number of alliances.
+func newDoubleEliminationAllianceSource(previousMatchup *Matchup, useWinner bool, numAlliances int) allianceSource {
+	redId := previousMatchup.redAllianceSource.AllianceId()
+	blueId := previousMatchup.blueAllianceSource.AllianceId()
+
+	if blueId > numAlliances && (redId <= numAlliances || redId > blueId) {
+		if useWinner {
+			return previousMatchup.redAllianceSource
+		}
+		return previousMatchup.blueAllianceSource
+	}
+	if redId > numAlliances && (blueId <= numAlliances || blueId > redId) {
+		if useWinner {
+			return previousMatchup.blueAllianceSource
+		}
+		return previousMatchup.redAllianceSource
+	}
+
+	return matchupSource{matchup: previousMatchup, useWinner: useWinner}
 }
 
 // Helper method to create the matches for a given pre-final double-elimination matchup.

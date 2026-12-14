@@ -35,6 +35,13 @@ func (matchup *Matchup) MatchSpecs() []*matchSpec {
 	return matchup.matchSpecs
 }
 
+func (matchup *Matchup) LongName() string {
+	if len(matchup.matchSpecs) == 0 {
+		return matchup.id
+	}
+	return matchup.matchSpecs[0].longName
+}
+
 func (matchup *Matchup) update(playoffMatchResults map[int]playoffMatchResult) {
 	// Update child matchups first.
 	matchup.redAllianceSource.update(playoffMatchResults)
