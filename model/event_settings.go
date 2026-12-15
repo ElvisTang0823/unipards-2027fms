@@ -51,6 +51,7 @@ type EventSettings struct {
 	TbaEventCode                     string
 	TbaSecretId                      string
 	TbaSecret                        string
+	TbaTrustedPostBaseUrl            string
 	AutoAudienceDisplayEnabled       bool
 	NexusEnabled                     bool
 	NexusAutoQueueEnabled            bool

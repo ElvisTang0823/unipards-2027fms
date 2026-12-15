@@ -154,7 +154,7 @@ func TestCommitMatch(t *testing.T) {
 	assert.Equal(t, game.TieMatch, match.Status)
 
 	// Verify TBA publishing by checking the log for the expected failure messages.
-	web.arena.TbaClient.BaseUrl = "fakeUrl"
+	web.arena.TbaClient.TrustedPostBaseUrl = "fakeUrl"
 	web.arena.EventSettings.TbaPublishingEnabled = true
 	writer := newSynchronizedLogWriter()
 	log.SetOutput(writer)

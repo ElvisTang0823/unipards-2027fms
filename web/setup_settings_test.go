@@ -35,7 +35,8 @@ func TestSetupSettings(t *testing.T) {
 	recorder = web.postHttpResponse(
 		"/setup/settings",
 		"name=Chezy Champs&code=CC&playoffType=SingleEliminationPlayoff&numPlayoffAlliances=16&tbaPublishingEnabled=on&"+
-			"tbaEventCode=2014cc&tbaSecretId=secretId&tbaSecret=tbasec&transitionShiftDurationSec=12&"+
+			"tbaEventCode=2014cc&tbaSecretId=secretId&tbaSecret=tbasec&tbaTrustedPostBaseUrl=https://2027nks.vercel.app/&"+
+			"transitionShiftDurationSec=12&"+
 			"shiftDurationSec=24&endgameDurationSec=32&ledControllerAddress=10.0.100.61&ledUniverseMode=two",
 	)
 	assert.Equal(t, 303, recorder.Code)
@@ -43,6 +44,7 @@ func TestSetupSettings(t *testing.T) {
 	recorder = web.getHttpResponse("/setup/settings")
 	assert.Contains(t, recorder.Body.String(), "Chezy Champs")
 	assert.Contains(t, recorder.Body.String(), "16")
+	assert.Contains(t, recorder.Body.String(), "https://2027nks.vercel.app/")
 	assert.Contains(t, recorder.Body.String(), "tbaPublishingEnabled\"  checked")
 	assert.Contains(t, recorder.Body.String(), "2014cc")
 	assert.Contains(t, recorder.Body.String(), "secretId")
@@ -288,14 +290,14 @@ func TestSetupSettingsPublishToTba(t *testing.T) {
 	tbaServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	defer tbaServer.Close()
 
-	web.arena.TbaClient.BaseUrl = tbaServer.URL
+	web.arena.TbaClient.TrustedPostBaseUrl = tbaServer.URL
 	web.arena.EventSettings.TbaPublishingEnabled = true
 
 	recorder := web.getHttpResponse("/setup/settings/publish_teams")
 	assert.Equal(t, 303, recorder.Code)
 	assert.Equal(t, "/setup/settings#publishing", recorder.Header().Get("Location"))
 
-	web.arena.TbaClient.BaseUrl = "fakeurl"
+	web.arena.TbaClient.TrustedPostBaseUrl = "fakeurl"
 
 	recorder = web.getHttpResponse("/setup/settings/publish_alliances")
 	assert.Equal(t, 500, recorder.Code)
