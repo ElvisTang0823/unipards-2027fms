@@ -149,7 +149,7 @@ func TestAllianceSelectionErrors(t *testing.T) {
 	assert.Contains(t, recorder.Body.String(), "valid start time")
 
 	// Finalize for real and check that TBA publishing is triggered.
-	web.arena.TbaClient.BaseUrl = "fakeurl"
+	web.arena.TbaClient.TrustedPostBaseUrl = "fakeurl"
 	web.arena.EventSettings.TbaPublishingEnabled = true
 	recorder = web.postHttpResponse("/alliance_selection/finalize", "startTime=2014-01-01 01:00:00 PM")
 	assert.Equal(t, 200, recorder.Code)

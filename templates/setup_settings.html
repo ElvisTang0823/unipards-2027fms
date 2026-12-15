@@ -487,6 +487,18 @@ UI for configuring event settings.
                   <input type="text" class="form-control" name="tbaSecret" value="{{.TbaSecret}}">
                 </div>
               </div>
+              <div class="row mb-3">
+                <label class="col-lg-6 control-label">Trusted API POST Base URL</label>
+                <div class="col-lg-6">
+                  <input type="text" class="form-control" name="tbaTrustedPostBaseUrl"
+                    value="{{.TbaTrustedPostBaseUrl}}" placeholder="https://www.thebluealliance.com">
+                  <small class="form-text text-muted">
+                    Optional website root URL for TBA Trusted API POST requests only, for example
+                    https://2027nks.vercel.app. Do not include /api/trusted/...; blank keeps
+                    the default The Blue Alliance URL. TBA GET requests remain on The Blue Alliance.
+                  </small>
+                </div>
+              </div>
             </fieldset>
             <div class="col-lg-4">
               {{if .TbaPublishingEnabled}}

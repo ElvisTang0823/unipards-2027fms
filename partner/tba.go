@@ -29,11 +29,13 @@ const (
 )
 
 type TbaClient struct {
-	BaseUrl         string
-	eventCode       string
-	secretId        string
-	secret          string
-	eventNamesCache map[string]string
+	BaseUrl            string
+	TrustedPostBaseUrl string
+	eventCode          string
+	secretId           string
+	secret             string
+	eventNamesCache    map[string]string
+	httpClient         *http.Client
 }
 
 type TbaMatch struct {
@@ -171,14 +173,36 @@ var towerStatusMapping = map[game.TowerStatus]string{
 	game.TowerLevel3: "Level3",
 }
 
-func NewTbaClient(eventCode, secretId, secret string) *TbaClient {
-	return &TbaClient{
-		BaseUrl:         tbaBaseUrl,
-		eventCode:       eventCode,
-		secretId:        secretId,
-		secret:          secret,
-		eventNamesCache: make(map[string]string),
+func NewTbaClient(eventCode, secretId, secret string, trustedPostBaseUrls ...string) *TbaClient {
+	trustedPostBaseUrl := ""
+	if len(trustedPostBaseUrls) > 0 {
+		trustedPostBaseUrl = normalizeTbaBaseUrl(trustedPostBaseUrls[0])
 	}
+	return &TbaClient{
+		BaseUrl:            tbaBaseUrl,
+		TrustedPostBaseUrl: trustedPostBaseUrl,
+		eventCode:          eventCode,
+		secretId:           secretId,
+		secret:             secret,
+		eventNamesCache:    make(map[string]string),
+		httpClient:         &http.Client{},
+	}
+}
+
+func normalizeTbaBaseUrl(baseUrl string) string {
+	baseUrl = strings.TrimSpace(baseUrl)
+	if baseUrl == "" {
+		return ""
+	}
+	return strings.TrimRight(baseUrl, "/")
+}
+
+func (client *TbaClient) trustedPostBaseUrl() string {
+	postBaseUrl := normalizeTbaBaseUrl(client.TrustedPostBaseUrl)
+	if postBaseUrl == "" {
+		return tbaBaseUrl
+	}
+	return postBaseUrl
 }
 
 func (client *TbaClient) GetTeam(teamNumber int) (*TbaTeam, error) {
@@ -349,12 +373,12 @@ func (client *TbaClient) PublishMatches(database *model.Database) error {
 
 	// Build a JSON array of TBA-format matches.
 	for i, match := range matches {
-		// Fill in scores if the match has been played (excluding practice matches, which only publish timing and lineups).
+		// Fill in scores for all completed matches, including practice matches.
 		var scoreBreakdown map[string]map[string]any
 		var redScore, blueScore *int
 		var redCards, blueCards map[string]string
 		var playoffRedAllianceCard, playoffBlueAllianceCard string
-		if match.IsComplete() && match.Type != model.Practice {
+		if match.IsComplete() {
 			matchResult, err := database.GetMatchResultForMatch(match.Id)
 			if err != nil {
 				return err
@@ -610,16 +634,15 @@ func getTbaTeam(team int) string {
 
 // Sends a GET request to the TBA API.
 func (client *TbaClient) getRequest(path string) (*http.Response, error) {
-	url := client.BaseUrl + path
+	url := normalizeTbaBaseUrl(client.BaseUrl) + path
 
 	// Make an HTTP GET request with the TBA auth headers.
-	httpClient := &http.Client{}
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("X-TBA-Auth-Key", tbaAuthKey)
-	return httpClient.Do(req)
+	return client.httpClient.Do(req)
 }
 
 // Signs the request and sends it to the TBA API.
@@ -627,15 +650,16 @@ func (client *TbaClient) postRequest(resource string, action string, body []byte
 	path := fmt.Sprintf("/api/trusted/v1/event/%s/%s/%s", client.eventCode, resource, action)
 	signature := fmt.Sprintf("%x", md5.Sum(append([]byte(client.secret+path), body...)))
 
-	httpClient := &http.Client{}
-	request, err := http.NewRequest("POST", client.BaseUrl+path, bytes.NewReader(body))
+	postBaseUrl := client.trustedPostBaseUrl()
+
+	request, err := http.NewRequest("POST", postBaseUrl+path, bytes.NewReader(body))
 	if err != nil {
 		return nil, err
 	}
 	request.Header.Add("X-TBA-Auth-Id", client.secretId)
 	request.Header.Add("X-TBA-Auth-Sig", signature)
-	response, err := httpClient.Do(request)
-	if client.BaseUrl == tbaBaseUrl && err == nil && response.StatusCode == 200 {
+	response, err := client.httpClient.Do(request)
+	if postBaseUrl == tbaBaseUrl && err == nil && response.StatusCode == 200 {
 		// Send a non-blocking ping to track usage.
 		pingRequest, pingErr := http.NewRequest(
 			"POST", fmt.Sprintf("https://cheesyarena.com/events/%s/%s", client.eventCode, resource), nil,
@@ -643,7 +667,7 @@ func (client *TbaClient) postRequest(resource string, action string, body []byte
 		if pingErr != nil {
 			log.Printf("Failed to create TBA usage ping request: %v", pingErr)
 		} else {
-			pingResponse, pingErr := httpClient.Do(pingRequest)
+			pingResponse, pingErr := client.httpClient.Do(pingRequest)
 			if pingErr != nil {
 				log.Printf("Failed to send TBA usage ping: %v", pingErr)
 			} else if err := pingResponse.Body.Close(); err != nil {

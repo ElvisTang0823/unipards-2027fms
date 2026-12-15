@@ -223,7 +223,9 @@ func (arena *Arena) LoadSettings() error {
 		return err
 	}
 	arena.Leds.SetUniverseMode(settings.LedUniverseMode)
-	arena.TbaClient = partner.NewTbaClient(settings.TbaEventCode, settings.TbaSecretId, settings.TbaSecret)
+	arena.TbaClient = partner.NewTbaClient(
+		settings.TbaEventCode, settings.TbaSecretId, settings.TbaSecret, settings.TbaTrustedPostBaseUrl,
+	)
 	arena.NexusClient = partner.NewNexusClient(settings.TbaEventCode, settings.NexusAutoQueueKey)
 	arena.BlackmagicClient = partner.NewBlackmagicClient(settings.BlackmagicAddresses)
 

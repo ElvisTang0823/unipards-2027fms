@@ -5,7 +5,9 @@ package partner
 
 import (
 	"bytes"
+	"crypto/md5"
 	"encoding/json"
+	"fmt"
 	"github.com/Team254/cheesy-arena/game"
 	"github.com/Team254/cheesy-arena/model"
 	"github.com/stretchr/testify/assert"
@@ -38,7 +40,7 @@ func TestPublishTeams(t *testing.T) {
 	)
 	defer tbaServer.Close()
 	client := NewTbaClient("my_event_code", "my_secret_id", "my_secret")
-	client.BaseUrl = tbaServer.URL
+	client.TrustedPostBaseUrl = tbaServer.URL
 
 	assert.Nil(t, client.PublishTeams(database))
 }
@@ -103,11 +105,11 @@ func TestPublishMatches(t *testing.T) {
 				assert.Equal(t, 1, matches[0].MatchNumber)
 				assert.Equal(t, []string{"frc1", "frc2", "frc3"}, matches[0].Alliances["red"].Teams)
 				assert.Equal(t, []string{"frc4", "frc5", "frc6"}, matches[0].Alliances["blue"].Teams)
-				assert.Empty(t, matches[0].Alliances["red"].Dqs)
+				assert.Equal(t, []string{"frc1"}, matches[0].Alliances["red"].Dqs)
 				assert.Empty(t, matches[0].Alliances["blue"].Dqs)
-				assert.Nil(t, matches[0].Alliances["red"].Score)
-				assert.Nil(t, matches[0].Alliances["blue"].Score)
-				assert.Nil(t, matches[0].ScoreBreakdown)
+				assert.NotNil(t, matches[0].Alliances["red"].Score)
+				assert.NotNil(t, matches[0].Alliances["blue"].Score)
+				assert.NotNil(t, matches[0].ScoreBreakdown)
 				assert.Equal(t, time.Unix(300, 0).UTC().Format("2006-01-02T15:04:05"), matches[0].TimeUtc)
 				assert.Equal(t, time.Unix(310, 0).UTC().Format("2006-01-02T15:04:05"), matches[0].ActualStartTimeUtc)
 				assert.Equal(t, time.Unix(450, 0).UTC().Format("2006-01-02T15:04:05"), matches[0].PostResultsTimeUtc)
@@ -129,7 +131,7 @@ func TestPublishMatches(t *testing.T) {
 	)
 	defer tbaServer.Close()
 	client := NewTbaClient("my_event_code", "my_secret_id", "my_secret")
-	client.BaseUrl = tbaServer.URL
+	client.TrustedPostBaseUrl = tbaServer.URL
 
 	assert.Nil(t, client.PublishMatches(database))
 }
@@ -155,7 +157,7 @@ func TestPublishRankings(t *testing.T) {
 	)
 	defer tbaServer.Close()
 	client := NewTbaClient("my_event_code", "my_secret_id", "my_secret")
-	client.BaseUrl = tbaServer.URL
+	client.TrustedPostBaseUrl = tbaServer.URL
 
 	assert.Nil(t, client.PublishRankings(database))
 }
@@ -185,7 +187,7 @@ func TestPublishAlliances(t *testing.T) {
 	)
 	defer tbaServer.Close()
 	client := NewTbaClient("my_event_code", "my_secret_id", "my_secret")
-	client.BaseUrl = tbaServer.URL
+	client.TrustedPostBaseUrl = tbaServer.URL
 
 	assert.Nil(t, client.PublishAlliances(database))
 }
@@ -205,12 +207,116 @@ func TestPublishingErrors(t *testing.T) {
 	)
 	defer tbaServer.Close()
 	client := NewTbaClient("my_event_code", "my_secret_id", "my_secret")
-	client.BaseUrl = tbaServer.URL
+	client.TrustedPostBaseUrl = tbaServer.URL
 
 	assert.NotNil(t, client.PublishTeams(database))
 	assert.NotNil(t, client.PublishMatches(database))
 	assert.NotNil(t, client.PublishRankings(database))
 	assert.NotNil(t, client.PublishAlliances(database))
+}
+
+func TestTbaTrustedPostBaseUrl(t *testing.T) {
+	defaultClient := NewTbaClient("my_event_code", "my_secret_id", "my_secret", "")
+	assert.Equal(t, tbaBaseUrl, defaultClient.trustedPostBaseUrl())
+	customClient := NewTbaClient("my_event_code", "my_secret_id", "my_secret", "https://custom.example.com/")
+	assert.Equal(t, "https://custom.example.com", customClient.trustedPostBaseUrl())
+
+	type capturedRequest struct {
+		method string
+		url    string
+		body   []byte
+		header http.Header
+	}
+	var requests []capturedRequest
+	transport := roundTripperFunc(func(request *http.Request) (*http.Response, error) {
+		var body []byte
+		if request.Body != nil {
+			var err error
+			body, err = io.ReadAll(request.Body)
+			if err != nil {
+				return nil, err
+			}
+		}
+		requests = append(requests, capturedRequest{
+			method: request.Method,
+			url:    request.URL.String(),
+			body:   body,
+			header: request.Header.Clone(),
+		})
+		statusCode, responseBody := http.StatusOK, `{}`
+		if request.Method == http.MethodPost && request.URL.Host == "www.thebluealliance.com" {
+			statusCode = http.StatusCreated
+		}
+		if request.Method == http.MethodGet {
+			responseBody = `{"team_number":254}`
+		}
+		return &http.Response{
+			StatusCode: statusCode,
+			Header:     make(http.Header),
+			Body:       io.NopCloser(strings.NewReader(responseBody)),
+			Request:    request,
+		}, nil
+	})
+	defaultClient.httpClient = &http.Client{Transport: transport}
+	customClient.httpClient = defaultClient.httpClient
+
+	defaultBody := []byte(`["frc254"]`)
+	response, err := defaultClient.postRequest("team_list", "update", defaultBody)
+	assert.NoError(t, err)
+	assert.NoError(t, response.Body.Close())
+
+	team, err := defaultClient.GetTeam(254)
+	assert.NoError(t, err)
+	assert.Equal(t, 254, team.TeamNumber)
+	assert.Equal(t, 2, len(requests))
+	assert.Equal(t, "https://www.thebluealliance.com/api/trusted/v1/event/my_event_code/team_list/update", requests[0].url)
+	assert.Equal(t, defaultBody, requests[0].body)
+	assert.Equal(t, "https://www.thebluealliance.com/api/v3/team/frc254", requests[1].url)
+	assert.Equal(t, tbaAuthKey, requests[1].header.Get("X-TBA-Auth-Key"))
+
+	customBody := []byte(`{"test":true}`)
+	response, err = customClient.postRequest("matches", "update", customBody)
+	assert.NoError(t, err)
+	assert.NoError(t, response.Body.Close())
+	assert.Equal(t, "https://custom.example.com/api/trusted/v1/event/my_event_code/matches/update", requests[2].url)
+	assert.Equal(t, customBody, requests[2].body)
+	expectedSignature := fmt.Sprintf(
+		"%x",
+		md5.Sum([]byte("my_secret/api/trusted/v1/event/my_event_code/matches/update"+string(customBody))),
+	)
+	assert.Equal(t, "my_secret_id", requests[2].header.Get("X-TBA-Auth-Id"))
+	assert.Equal(t, expectedSignature, requests[2].header.Get("X-TBA-Auth-Sig"))
+
+	team, err = customClient.GetTeam(254)
+	assert.NoError(t, err)
+	assert.Equal(t, 254, team.TeamNumber)
+	assert.Equal(t, "https://www.thebluealliance.com/api/v3/team/frc254", requests[3].url)
+
+	operations := [][2]string{
+		{"team_list", "update"},
+		{"matches", "update"},
+		{"matches", "delete_all"},
+		{"rankings", "update"},
+		{"alliance_selections", "update"},
+		{"info", "update"},
+		{"awards", "update"},
+	}
+	for _, operation := range operations {
+		response, err = customClient.postRequest(operation[0], operation[1], []byte("{}"))
+		assert.NoError(t, err)
+		assert.NoError(t, response.Body.Close())
+		assert.Equal(
+			t,
+			"https://custom.example.com/api/trusted/v1/event/my_event_code/"+operation[0]+"/"+operation[1],
+			requests[len(requests)-1].url,
+		)
+	}
+}
+
+type roundTripperFunc func(*http.Request) (*http.Response, error)
+
+func (roundTripper roundTripperFunc) RoundTrip(request *http.Request) (*http.Response, error) {
+	return roundTripper(request)
 }
 
 func TestCheckTbaPostResponseClosesBody(t *testing.T) {
@@ -270,7 +376,7 @@ func TestPublishAwards(t *testing.T) {
 	)
 	defer tbaServer.Close()
 	client := NewTbaClient("my_event_code", "my_secret_id", "my_secret")
-	client.BaseUrl = tbaServer.URL
+	client.TrustedPostBaseUrl = tbaServer.URL
 
 	assert.Nil(t, client.PublishAwards(database))
 }
@@ -310,6 +416,6 @@ func TestPublishPlayoffAllianceCards(t *testing.T) {
 	}))
 	defer server.Close()
 	client := NewTbaClient("test", "", "")
-	client.BaseUrl = server.URL
+	client.TrustedPostBaseUrl = server.URL
 	assert.NoError(t, client.PublishMatches(database))
 }
